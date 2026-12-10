@@ -1,0 +1,6 @@
+{
+  "name": "Pangea Bocas Gift Exchange",
+  "description": "Company gift exchange organizer for Pangea Bocas with duplicate-free randomizer, personal reveal links, and CSV export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

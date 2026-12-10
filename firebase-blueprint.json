@@ -1,0 +1,387 @@
+{
+  "entities": {
+    "Exchange": {
+      "title": "Exchange",
+      "description": "Represents a Pangea Bocas gift exchange event owned by an organizer.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display title of the gift exchange."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the organizer."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Verified email of the organizer."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "drawn"],
+          "description": "Current lifecycle status of the exchange."
+        },
+        "participantCount": {
+          "type": "integer",
+          "description": "Total active participants in the roster."
+        },
+        "oddRuleRecipient": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Name of the participant who receives 2 assignments when participantCount is odd (Davis Marshall)."
+        },
+        "lastDrawnAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of the most recent draw, or null."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the exchange was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "title",
+        "ownerId",
+        "ownerEmail",
+        "status",
+        "participantCount",
+        "oddRuleRecipient",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Participant": {
+      "title": "Participant",
+      "description": "A unique team member participating in the gift exchange.",
+      "type": "object",
+      "properties": {
+        "exchangeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent exchange document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the organizer."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Participant display name (first and second name)."
+        },
+        "normalizedName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Lowercased trimmed name used to enforce uniqueness."
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Department or crew role at Pangea Bocas."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Private email address for gift match notifications."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "exchangeId",
+        "ownerId",
+        "name",
+        "normalizedName",
+        "role",
+        "email",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GiftToken": {
+      "title": "GiftToken",
+      "description": "An unguessable personal reveal link document holding one giver's secret assignment(s).",
+      "type": "object",
+      "properties": {
+        "exchangeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent exchange document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the organizer."
+        },
+        "giverId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Participant document ID of the giver."
+        },
+        "giverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the giver."
+        },
+        "giverRole": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Role of the giver."
+        },
+        "recipients": {
+          "type": "array",
+          "description": "1 assigned recipient name (or 2 distinct names for Davis Marshall when total count is odd)."
+        },
+        "participantCount": {
+          "type": "integer",
+          "description": "Participant count at the time of the draw."
+        },
+        "revealedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the participant opened their link, or null."
+        },
+        "emailedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the notification email was sent, or null."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the token was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "exchangeId",
+        "ownerId",
+        "giverId",
+        "giverName",
+        "giverRole",
+        "recipients",
+        "participantCount",
+        "emailedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClaimSlot": {
+      "title": "ClaimSlot",
+      "description": "Maps a participant slug to their secret tokenId and SHA-256 email hash (zero PII) for instant name-based match lookup.",
+      "type": "object",
+      "properties": {
+        "exchangeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "normalizedName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "tokenId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "claimedEmailHash": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "exchangeId",
+        "ownerId",
+        "participantName",
+        "normalizedName",
+        "tokenId",
+        "claimedEmailHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WishlistEntry": {
+      "title": "WishlistEntry",
+      "description": "Publicly visible gift preference entry submitted by a team member (contains zero PII).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the team member."
+        },
+        "normalizedName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Lowercased trimmed name used to match recipients."
+        },
+        "wishlist": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "What the participant would like to receive."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Indicates public visibility on the shared wishlist board."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "name",
+        "normalizedName",
+        "wishlist",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactEmail": {
+      "title": "ContactEmail",
+      "description": "Isolated PII record holding a participant's email address for gift match notifications (readable only by admin).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the team member."
+        },
+        "normalizedName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Lowercased trimmed name used to match roster participants."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 200,
+          "description": "Email address for receiving the gift match notification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "name",
+        "normalizedName",
+        "email",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/exchanges/{exchangeId}": {
+      "schema": { "$ref": "#/entities/Exchange" },
+      "description": "Exchange metadata and draw status, accessible to owner or bootstrapped admin."
+    },
+    "/exchanges/{exchangeId}/participants/{participantId}": {
+      "schema": { "$ref": "#/entities/Participant" },
+      "description": "Participant roster entries belonging to a specific exchange, including private email."
+    },
+    "/tokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/GiftToken" },
+      "description": "Personal reveal link records; direct get allowed by secret tokenId, list restricted to owner/admin."
+    },
+    "/claimSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/ClaimSlot" },
+      "description": "Hash-protected participant lookup slots for immediate name-based match reveal."
+    },
+    "/wishlists/{wishlistId}": {
+      "schema": { "$ref": "#/entities/WishlistEntry" },
+      "description": "Public wishlist entries showing each team member's name and gift preferences."
+    },
+    "/contactEmails/{contactId}": {
+      "schema": { "$ref": "#/entities/ContactEmail" },
+      "description": "Write-only public submission / admin-readable isolated PII collection for participant notification emails."
+    }
+  }
+}

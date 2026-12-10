@@ -1,0 +1,385 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'info@pangeabocas.com';
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() <= 200 && (email == '' || email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'));
+    }
+
+    function isValidExchange(data) {
+      return data.keys().hasAll([
+        'title', 'ownerId', 'ownerEmail', 'status',
+        'participantCount', 'oddRuleRecipient', 'lastDrawnAt',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'ownerId', 'ownerEmail', 'status',
+        'participantCount', 'oddRuleRecipient', 'lastDrawnAt',
+        'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && isValidId(data.ownerId)
+      && data.ownerEmail is string && data.ownerEmail.size() <= 200
+      && data.status in ['draft', 'drawn']
+      && data.participantCount is int && data.participantCount >= 0 && data.participantCount <= 100
+      && data.oddRuleRecipient is string && data.oddRuleRecipient.size() >= 1 && data.oddRuleRecipient.size() <= 80
+      && (data.lastDrawnAt == null || data.lastDrawnAt is timestamp)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidParticipant(data, exchangeId) {
+      return data.keys().hasAll([
+        'exchangeId', 'ownerId', 'name', 'normalizedName', 'role', 'email', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'exchangeId', 'ownerId', 'name', 'normalizedName', 'role', 'email', 'createdAt', 'updatedAt'
+      ])
+      && data.exchangeId == exchangeId
+      && isValidId(data.ownerId)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+      && data.normalizedName is string && data.normalizedName.size() >= 1 && data.normalizedName.size() <= 80
+      && data.role is string && data.role.size() <= 60
+      && isValidEmail(data.email)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidToken(data) {
+      return data.keys().hasAll([
+        'exchangeId', 'ownerId', 'giverId', 'giverName', 'giverRole',
+        'recipients', 'participantCount', 'revealedAt', 'emailedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'exchangeId', 'ownerId', 'giverId', 'giverName', 'giverRole',
+        'recipients', 'participantCount', 'revealedAt', 'emailedAt', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.exchangeId)
+      && isValidId(data.ownerId)
+      && isValidId(data.giverId)
+      && data.giverName is string && data.giverName.size() >= 1 && data.giverName.size() <= 80
+      && data.giverRole is string && data.giverRole.size() <= 60
+      && data.recipients is list && data.recipients.size() >= 1 && data.recipients.size() <= 2
+      && data.recipients[0] is string && data.recipients[0].size() >= 1 && data.recipients[0].size() <= 80
+      && data.recipients[0] != data.giverName
+      && (data.recipients.size() == 1 || (
+        data.recipients[1] is string
+        && data.recipients[1].size() >= 1
+        && data.recipients[1].size() <= 80
+        && data.recipients[1] != data.recipients[0]
+        && data.recipients[1] != data.giverName
+      ))
+      && data.participantCount is int && data.participantCount >= 3 && data.participantCount <= 100
+      && (data.revealedAt == null || data.revealedAt is timestamp)
+      && (data.emailedAt == null || data.emailedAt is timestamp)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidClaimSlot(data) {
+      return data.keys().hasAll([
+        'exchangeId', 'ownerId', 'participantName', 'normalizedName',
+        'tokenId', 'claimedAt', 'claimedEmailHash', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'exchangeId', 'ownerId', 'participantName', 'normalizedName',
+        'tokenId', 'claimedAt', 'claimedEmailHash', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.exchangeId)
+      && isValidId(data.ownerId)
+      && data.participantName is string && data.participantName.size() >= 1 && data.participantName.size() <= 80
+      && data.normalizedName is string && data.normalizedName.size() >= 1 && data.normalizedName.size() <= 80
+      && isValidId(data.tokenId)
+      && (data.claimedAt == null || data.claimedAt is timestamp)
+      && data.claimedEmailHash is string && data.claimedEmailHash.size() <= 64
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidWishlist(data) {
+      return data.keys().hasAll([
+        'name', 'normalizedName', 'wishlist', 'isPublic', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'normalizedName', 'wishlist', 'isPublic', 'createdAt', 'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+      && data.normalizedName is string && data.normalizedName.size() >= 1 && data.normalizedName.size() <= 80
+      && data.wishlist is string && data.wishlist.size() >= 1 && data.wishlist.size() <= 400
+      && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidContactEmail(data) {
+      return data.keys().hasAll([
+        'name', 'normalizedName', 'email', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'normalizedName', 'email', 'createdAt', 'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+      && data.normalizedName is string && data.normalizedName.size() >= 1 && data.normalizedName.size() <= 80
+      && data.email is string && data.email.size() >= 5 && data.email.size() <= 200
+      && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /exchanges/{exchangeId} {
+      allow get: if isValidId(exchangeId)
+        && isVerified()
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerified()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(exchangeId)
+        && isValidExchange(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isVerified()
+            && incoming().ownerId == request.auth.uid
+            && incoming().lastDrawnAt == null
+            && incoming().status == 'draft'
+          )
+          ||
+          (
+            exchangeId == 'pangea_bocas_2026'
+            && !exists(/databases/$(database)/documents/exchanges/pangea_bocas_2026)
+            && incoming().ownerId == 'pangea_bocas_admin'
+            && incoming().status == 'drawn'
+            && incoming().participantCount == 16
+            && incoming().lastDrawnAt == request.time
+          )
+        );
+
+      allow update: if isValidId(exchangeId)
+        && isVerified()
+        && isValidExchange(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'status', 'participantCount', 'oddRuleRecipient', 'lastDrawnAt', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(exchangeId)
+        && isVerified()
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      match /participants/{participantId} {
+        allow get: if isValidId(exchangeId)
+          && isValidId(participantId)
+          && isVerified()
+          && (existing().ownerId == request.auth.uid || isAdmin());
+
+        allow list: if isValidId(exchangeId)
+          && isVerified()
+          && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+        allow create: if isValidId(exchangeId)
+          && isValidId(participantId)
+          && isValidParticipant(incoming(), exchangeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/exchanges/$(exchangeId))
+          && (
+            (isVerified() && (incoming().ownerId == request.auth.uid || isAdmin()))
+            ||
+            (
+              exchangeId == 'pangea_bocas_2026'
+              && !exists(/databases/$(database)/documents/exchanges/pangea_bocas_2026)
+              && incoming().ownerId == 'pangea_bocas_admin'
+              && incoming().email == ''
+            )
+          );
+
+        allow update: if isValidId(exchangeId)
+          && isValidId(participantId)
+          && isVerified()
+          && isValidParticipant(incoming(), exchangeId)
+          && (existing().ownerId == request.auth.uid || isAdmin())
+          && incoming().ownerId == existing().ownerId
+          && incoming().exchangeId == existing().exchangeId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'normalizedName', 'role', 'email', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(exchangeId)
+          && isValidId(participantId)
+          && isVerified()
+          && (existing().ownerId == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /tokens/{tokenId} {
+      allow get: if isValidId(tokenId);
+
+      allow list: if isVerified()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(tokenId)
+        && isValidToken(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().revealedAt == null
+        && incoming().emailedAt == null
+        && existsAfter(/databases/$(database)/documents/exchanges/$(incoming().exchangeId))
+        && (
+          (isVerified() && (incoming().ownerId == request.auth.uid || isAdmin()))
+          ||
+          (
+            incoming().exchangeId == 'pangea_bocas_2026'
+            && !exists(/databases/$(database)/documents/exchanges/pangea_bocas_2026)
+            && incoming().ownerId == 'pangea_bocas_admin'
+          )
+        );
+
+      allow update: if isValidId(tokenId)
+        && isValidToken(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().exchangeId == existing().exchangeId
+        && incoming().giverId == existing().giverId
+        && incoming().giverName == existing().giverName
+        && incoming().giverRole == existing().giverRole
+        && incoming().recipients == existing().recipients
+        && incoming().participantCount == existing().participantCount
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isVerified()
+            && (existing().ownerId == request.auth.uid || isAdmin())
+            && incoming().revealedAt == existing().revealedAt
+            && incoming().emailedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['emailedAt', 'updatedAt'])
+          )
+          ||
+          (
+            existing().revealedAt == null
+            && incoming().revealedAt == request.time
+            && incoming().emailedAt == existing().emailedAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['revealedAt', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(tokenId)
+        && isVerified()
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /claimSlots/{slotId} {
+      allow get: if isValidId(slotId);
+
+      allow list: if isVerified()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(slotId)
+        && isValidClaimSlot(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/exchanges/$(incoming().exchangeId))
+        && (
+          (isVerified() && (incoming().ownerId == request.auth.uid || isAdmin()))
+          ||
+          (
+            incoming().exchangeId == 'pangea_bocas_2026'
+            && !exists(/databases/$(database)/documents/exchanges/pangea_bocas_2026)
+            && incoming().ownerId == 'pangea_bocas_admin'
+            && incoming().claimedAt == null
+            && incoming().claimedEmailHash == ''
+          )
+        );
+
+      allow update: if isValidId(slotId)
+        && isValidClaimSlot(incoming())
+        && incoming().exchangeId == existing().exchangeId
+        && incoming().ownerId == existing().ownerId
+        && incoming().participantName == existing().participantName
+        && incoming().normalizedName == existing().normalizedName
+        && incoming().tokenId == existing().tokenId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isVerified() && (existing().ownerId == request.auth.uid || isAdmin()))
+          ||
+          (
+            existing().claimedAt == null
+            && incoming().claimedAt == request.time
+            && incoming().claimedEmailHash.size() == 64
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'claimedAt', 'claimedEmailHash', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(slotId)
+        && isVerified()
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /wishlists/{wishlistId} {
+      allow get: if isValidId(wishlistId);
+
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isValidId(wishlistId)
+        && isValidWishlist(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(wishlistId)
+        && isValidWishlist(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().normalizedName == existing().normalizedName
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'wishlist', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(wishlistId) && isAdmin();
+    }
+
+    match /contactEmails/{contactId} {
+      allow get, list, delete: if isAdmin();
+
+      allow create: if isValidId(contactId)
+        && isValidContactEmail(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+    }
+  }
+}
